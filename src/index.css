@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply min-h-screen bg-slate-950 font-sans text-slate-100;
+  background-image: radial-gradient(circle at top, rgba(56, 189, 248, 0.12), transparent 28%), linear-gradient(180deg, #0f172a 0%, #020617 100%);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea,
+select {
+  @apply border-transparent focus:border-sky-400 focus:ring-2 focus:ring-sky-500/30;
+}
+
+::selection {
+  background: rgba(56, 189, 248, 0.35);
+}
