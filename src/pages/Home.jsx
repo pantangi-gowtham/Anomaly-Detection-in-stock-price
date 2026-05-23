@@ -1,23 +1,84 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import { analyticsCards, stockHistory, topGainers, anomalyStocks } from '../data/mockData';
-import AnalyticsCard from '../components/AnalyticsCard';
+import { useBackendHealth, useFeaturedPrices, useStockAnalysis } from '../hooks';
 
 const features = [
-  { title: 'Real-Time Market Insights', description: 'Stay ahead with continuous stock trend monitoring and live anomaly alerts.' },
-  { title: 'AI Anomaly Detection', description: 'Leverage machine learning to flag irregular price movements instantly.' },
-  { title: 'Custom Stock Signals', description: 'Prioritize top gainers, high-volume movers, and suspicious price spikes.' },
-  { title: 'Responsive Analytics', description: 'Beautiful charts and data panels optimized for desktop and mobile.' }
+  { title: 'Real-Time Market Insights', description: 'Monitor U.S. equities, earnings reactions, and macro-driven momentum as it happens.' },
+  { title: 'AI Anomaly Detection', description: 'Automatically flag unusual price swings and volume spikes across live stocks.' },
+  { title: 'Industry Pulse', description: 'Follow semiconductor, cloud, and consumer tech leaders with focused signals.' },
+  { title: 'Actionable Signals', description: 'Surface the most meaningful deviations so you can review them fast.' }
 ];
 
-const chartData = stockHistory.slice(-7).map((row) => ({
-  date: row.date.slice(5),
-  price: row.price,
-  volume: Math.round(row.volume / 1000000)
-}));
+const chartData = [
+  { date: '05-08', price: 910, volume: 103 },
+  { date: '05-11', price: 924, volume: 118 },
+  { date: '05-14', price: 939, volume: 127 },
+  { date: '05-17', price: 955, volume: 142 },
+  { date: '05-20', price: 948, volume: 136 },
+  { date: '05-22', price: 963, volume: 149 },
+  { date: '05-23', price: 972, volume: 158 },
+];
 
-const Home = () => (
+const FEATURED_TICKERS = ['NVDA', 'AAPL', 'MSFT'];
+const ANOMALY_TICKER = 'RIVN';
+
+const staticTopGainers = [
+  { id: 1, symbol: 'NVDA', name: 'NVIDIA Corp.', price: '1265.70', change: '+3.8%' },
+  { id: 2, symbol: 'AAPL', name: 'Apple Inc.', price: '214.56', change: '+1.7%' },
+  { id: 3, symbol: 'MSFT', name: 'Microsoft Corp.', price: '452.19', change: '+1.2%' },
+];
+
+const staticAnomalyStocks = [
+  { id: 1, symbol: 'RIVN', name: 'Rivian Automotive', price: '28.92', change: '+11.5%', note: 'Volume surge after earnings beat' },
+];
+
+const Home = () => {
+  const { prices: featuredPrices, loading: featuredLoading } = useFeaturedPrices(FEATURED_TICKERS);
+  const { data: anomalyData, loading: anomalyLoading } = useStockAnalysis(ANOMALY_TICKER, 90);
+  const { healthy, loading: healthLoading } = useBackendHealth();
+
+  const analyticsCards = [
+    { title: 'Current Trend', value: '+2.6% weekly' },
+    { title: 'Market Pulse', value: 'Tech & AI stocks' },
+    {
+      title: 'Live anomalies',
+      value: anomalyLoading
+        ? 'Loading…'
+        : anomalyData
+        ? `${anomalyData.statistics.anomaly_count} alerts`
+        : 'Awaiting data',
+    },
+    {
+      title: 'Backend status',
+      value: healthLoading ? 'Checking…' : healthy ? 'Online' : 'Offline',
+    },
+  ];
+
+  const topGainers = featuredPrices.length
+    ? featuredPrices.map((stock, index) => ({
+        id: index,
+        symbol: stock.ticker,
+        name: stock.ticker,
+        price: stock.price.toFixed(2),
+        change: `${stock.change >= 0 ? '+' : ''}${stock.change.toFixed(2)}%`,
+      }))
+    : staticTopGainers;
+
+  const anomalyStocks = anomalyData
+    ? [
+        {
+          id: 1,
+          symbol: ANOMALY_TICKER,
+          name: 'Rivian Automotive',
+          price: anomalyData.current_price.toFixed(2),
+          change: `${anomalyData.statistics.anomaly_count > 0 ? '+' : ''}0.0%`,
+          note: `Detected ${anomalyData.statistics.anomaly_count} anomalies over the last ${anomalyData.period.total_days} days`,
+        },
+      ]
+    : staticAnomalyStocks;
+
+  return (
   <main className="mx-auto max-w-7xl px-6 py-12">
     <section className="grid gap-12 lg:grid-cols-[1.2fr_0.9fr] lg:items-center">
       <motion.div initial={{ opacity: 0, x: -36 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
@@ -25,10 +86,10 @@ const Home = () => (
           AI stock intelligence
         </span>
         <h1 className="text-5xl font-semibold tracking-tight text-white sm:text-6xl">
-          Discover stock anomalies before the market moves.
+          Track today’s biggest movers, anomalies, and earnings reactions.
         </h1>
         <p className="max-w-2xl text-lg leading-8 text-slate-300">
-          StockVision AI blends financial analytics and machine learning to surface unusual stock behavior, identify emerging momentum, and help investors make smarter decisions.
+          StockVision AI connects live Yahoo Finance quotes with backend anomaly detection so you can review real market signals for megacap tech, EVs, and macro-sensitive names.
         </p>
         <div className="flex flex-wrap gap-4">
           <Link to="/dashboard" className="inline-flex items-center justify-center rounded-2xl bg-sky-500 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-400">
@@ -141,9 +202,9 @@ const Home = () => (
                     <p className="text-sm font-semibold text-red-200">{stock.symbol}</p>
                     <p className="text-xs text-slate-400">{stock.name}</p>
                   </div>
-                  <span className="rounded-full bg-red-500/15 px-3 py-1 text-xs font-semibold text-red-300">Alert</span>
+                  <p className="text-sm font-bold text-red-300">{stock.change}</p>
                 </div>
-                <p className="mt-3 text-sm text-slate-400">Current price: ${stock.price}</p>
+                <p className="mt-3 text-sm text-slate-400">{stock.note}</p>
               </div>
             ))}
           </div>
@@ -151,6 +212,7 @@ const Home = () => (
       </div>
     </section>
   </main>
-);
+  );
+};
 
 export default Home;
